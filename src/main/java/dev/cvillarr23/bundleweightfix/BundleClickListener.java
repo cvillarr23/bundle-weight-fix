@@ -9,16 +9,25 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BundleMeta;
 
+import java.util.List;
+
 /**
- * Vanilla adds an item to a bundle by clicking it while the other of
- * {cursor, clicked slot} holds the bundle -- whichever side isn't the bundle
- * is the item being inserted. Vanilla then enforces its own weight cap
- * (64 / max-stack-size per item) before allowing the insert.
+ * v0.2.0 only cancelled+redid the click when the item being inserted was exempt, letting vanilla
+ * handle everything else (including every removal). That doesn't work: vanilla always recomputes
+ * a bundle's weight fresh from its contents using each item's REAL hardcoded weight -- there's no
+ * lever to persist a different value anywhere vanilla reads from (confirmed against paper-api:
+ * BundleContents/BundleMeta/DataComponentTypes expose no weight field at all). So the moment
+ * vanilla's own click handling runs for a bundle -- even just to check "is there room" on a
+ * later, unrelated click -- it silently reverts to treating every max-stack-1 item as weight 64,
+ * which is exactly what was observed (an exempt item "instantly filling" a bundle).
  *
- * This listener only steps in when the item being inserted is one of the
- * configured "exempt" materials (potions, discs, etc. -- normally weight 64,
- * i.e. one item fills the whole bundle). For everything else, vanilla's
- * default handling is left completely alone.
+ * The only way to make an override stick is to never let vanilla's bundle logic run at all: this
+ * listener now intercepts and fully re-implements EVERY click that adds to or removes from a
+ * bundle (not just exempt-item inserts), computing weight itself throughout.
+ *
+ * Known gaps: only the single-item left/right click interaction is handled. Shift-click,
+ * number-key hotbar swaps, and drag-based bundle interactions aren't covered and still fall
+ * through to vanilla (which will use its own, real weight for those specific actions).
  */
 public final class BundleClickListener implements Listener {
 
@@ -33,27 +42,50 @@ public final class BundleClickListener implements Listener {
         ItemStack cursor = event.getCursor();
         ItemStack current = event.getCurrentItem();
 
-        if (isBundle(cursor) && isExempt(current)) {
+        boolean cursorIsBundle = isBundle(cursor);
+        boolean currentIsBundle = isBundle(current);
+
+        // Both sides a bundle (or neither): not a store/retrieve interaction, e.g. a plain
+        // inventory swap of two bundles, or a normal click with no bundle involved at all.
+        if (cursorIsBundle == currentIsBundle) {
+            return;
+        }
+
+        if (cursorIsBundle) {
+            if (isEmpty(current)) {
+                // Empty-cursor click on a bundle: retrieve its last item, if it has any.
+                // If it's empty, leave this click alone -- vanilla just picks the bundle up.
+                if (tryRemove(cursor, event)) {
+                    finish(event);
+                }
+                return;
+            }
             if (tryInsert(cursor, current)) {
                 event.setCurrentItem(current.getAmount() <= 0 ? null : current);
                 event.setCursor(cursor);
-                event.setCancelled(true);
-                if (event.getWhoClicked() instanceof Player player) {
-                    player.updateInventory();
-                }
+                finish(event);
             }
             return;
         }
 
-        if (isBundle(current) && isExempt(cursor)) {
-            if (tryInsert(current, cursor)) {
-                event.setCursor(cursor.getAmount() <= 0 ? null : cursor);
-                event.setCurrentItem(current);
-                event.setCancelled(true);
-                if (event.getWhoClicked() instanceof Player player) {
-                    player.updateInventory();
-                }
+        // currentIsBundle
+        if (isEmpty(cursor)) {
+            if (tryRemove(current, event)) {
+                finish(event);
             }
+            return;
+        }
+        if (tryInsert(current, cursor)) {
+            event.setCursor(cursor.getAmount() <= 0 ? null : cursor);
+            event.setCurrentItem(current);
+            finish(event);
+        }
+    }
+
+    private void finish(InventoryClickEvent event) {
+        event.setCancelled(true);
+        if (event.getWhoClicked() instanceof Player player) {
+            player.updateInventory();
         }
     }
 
@@ -61,15 +93,14 @@ public final class BundleClickListener implements Listener {
         return item != null && item.getType() == Material.BUNDLE;
     }
 
-    private boolean isExempt(ItemStack item) {
-        return item != null && item.getType() != Material.AIR
-                && plugin.isExemptType(item.getType());
+    private boolean isEmpty(ItemStack item) {
+        return item == null || item.getType() == Material.AIR;
     }
 
     /**
      * Moves exactly one unit of {@code source} into {@code bundle} (both passed by reference --
-     * mutates bundle's ItemMeta and decrements source's amount in place), respecting the custom
-     * weight cap. Returns false (no-op) if the bundle is already full.
+     * mutates bundle's ItemMeta and decrements source's amount in place), using this plugin's own
+     * weight formula throughout (never vanilla's). Returns false (no-op) if already full.
      */
     private boolean tryInsert(ItemStack bundle, ItemStack source) {
         if (!(bundle.getItemMeta() instanceof BundleMeta meta)) {
@@ -87,6 +118,25 @@ public final class BundleClickListener implements Listener {
         bundle.setItemMeta(meta);
 
         source.setAmount(source.getAmount() - 1);
+        return true;
+    }
+
+    /**
+     * Pops the most-recently-added item out of {@code bundle} onto the clicker's cursor (both
+     * passed by reference). Returns false (no-op) if the bundle has nothing in it.
+     */
+    private boolean tryRemove(ItemStack bundle, InventoryClickEvent event) {
+        if (!(bundle.getItemMeta() instanceof BundleMeta meta) || !meta.hasItems()) {
+            return false;
+        }
+
+        List<ItemStack> items = meta.getItems();
+        ItemStack last = items.get(items.size() - 1).clone();
+
+        meta.setItems(items.subList(0, items.size() - 1));
+        bundle.setItemMeta(meta);
+
+        event.setCursor(last);
         return true;
     }
 }
