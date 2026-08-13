@@ -1,0 +1,32 @@
+# The bundle-weight "cost" of each exempt item below, out of a bundle's total
+# capacity of 64. Vanilla's own formula is 64 / max-stack-size, so a normal
+# max-stack-1 item (like a potion) costs 64 -- filling the whole bundle by
+# itself. Lowering this lets several fit instead: e.g. 4 means 16 fit.
+exempt-weight: 4.0
+
+# Item types that get the exempt-weight above instead of their vanilla
+# (max-stack-size-based) weight when placed into a bundle. Standard Bukkit
+# Material names.
+exempt-items:
+  - POTION
+  - SPLASH_POTION
+  - LINGERING_POTION
+  - MUSIC_DISC_13
+  - MUSIC_DISC_CAT
+  - MUSIC_DISC_BLOCKS
+  - MUSIC_DISC_CHIRP
+  - MUSIC_DISC_FAR
+  - MUSIC_DISC_MALL
+  - MUSIC_DISC_MELLOHI
+  - MUSIC_DISC_STAL
+  - MUSIC_DISC_STRAD
+  - MUSIC_DISC_WARD
+  - MUSIC_DISC_11
+  - MUSIC_DISC_WAIT
+  - MUSIC_DISC_OTHERSIDE
+  - MUSIC_DISC_5
+  - MUSIC_DISC_PIGSTEP
+  - MUSIC_DISC_RELIC
+  - MUSIC_DISC_CREATOR
+  - MUSIC_DISC_CREATOR_MUSIC_BOX
+  - MUSIC_DISC_PRECIPICE

@@ -1,0 +1,6 @@
+name: BundleWeightFix
+version: ${version}
+main: dev.cvillarr23.bundleweightfix.BundleWeightFixPlugin
+api-version: '1.21'
+author: cvillarr23
+description: Lets configured non-stackable items (potions, music discs, etc.) count as a single normal slot in a bundle instead of filling it.
