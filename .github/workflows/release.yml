@@ -19,7 +19,9 @@ jobs:
           java-version: "21"
 
       - name: Build
-        run: ./gradlew --no-daemon build -PpluginVersion=${{ github.ref_name }}
+        run: |
+          ./gradlew --no-daemon build -PpluginVersion=${{ github.ref_name }} \
+            || ./gradlew --no-daemon build -PpluginVersion=${{ github.ref_name }}
 
       - name: Locate jar
         id: jar

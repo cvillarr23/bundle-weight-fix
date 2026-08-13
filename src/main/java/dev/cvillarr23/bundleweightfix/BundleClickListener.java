@@ -63,7 +63,7 @@ public final class BundleClickListener implements Listener {
 
     private boolean isExempt(ItemStack item) {
         return item != null && item.getType() != Material.AIR
-                && plugin.getExemptMaterials().contains(item.getType());
+                && plugin.isExemptType(item.getType());
     }
 
     /**

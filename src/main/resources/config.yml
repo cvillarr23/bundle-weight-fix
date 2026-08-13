@@ -4,29 +4,17 @@
 # itself. Lowering this lets several fit instead: e.g. 4 means 16 fit.
 exempt-weight: 4.0
 
-# Item types that get the exempt-weight above instead of their vanilla
-# (max-stack-size-based) weight when placed into a bundle. Standard Bukkit
-# Material names.
-exempt-items:
-  - POTION
-  - SPLASH_POTION
-  - LINGERING_POTION
-  - MUSIC_DISC_13
-  - MUSIC_DISC_CAT
-  - MUSIC_DISC_BLOCKS
-  - MUSIC_DISC_CHIRP
-  - MUSIC_DISC_FAR
-  - MUSIC_DISC_MALL
-  - MUSIC_DISC_MELLOHI
-  - MUSIC_DISC_STAL
-  - MUSIC_DISC_STRAD
-  - MUSIC_DISC_WARD
-  - MUSIC_DISC_11
-  - MUSIC_DISC_WAIT
-  - MUSIC_DISC_OTHERSIDE
-  - MUSIC_DISC_5
-  - MUSIC_DISC_PIGSTEP
-  - MUSIC_DISC_RELIC
-  - MUSIC_DISC_CREATOR
-  - MUSIC_DISC_CREATOR_MUSIC_BOX
-  - MUSIC_DISC_PRECIPICE
+# When true (default), ANY item with a vanilla max-stack-size of 1 gets the
+# exempt-weight above -- potions, music discs, enchanted books, saddles, etc.
+# -- with no need to list them individually below. Bundles and shulker boxes
+# are always excluded from this, even though they're also max-stack-1:
+# vanilla refuses to nest either inside a bundle regardless of weight, and
+# this plugin doesn't touch that rule.
+exempt-all-single-stack-items: true
+
+# Extra item types to exempt beyond the max-stack-1 rule above (e.g. if you
+# want something that normally stacks higher, like ender pearls, to also get
+# the exempt-weight). Standard Bukkit Material names. Usually left empty --
+# ENCHANTED_BOOK, all potion variants, and all music discs are already
+# covered by exempt-all-single-stack-items above.
+exempt-items: []
